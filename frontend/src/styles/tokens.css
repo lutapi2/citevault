@@ -1,0 +1,145 @@
+/* ==========================================================================
+   CiteVault Centralized Design Tokens
+   RGB channel triplets allow Tailwind v3 `<alpha-value>` opacity modifiers.
+   Default theme: Warm Ivory / Paper Light Mode ("light")
+   Alternate theme: Slate Dark Mode ("[data-theme='dark']")
+   ========================================================================== */
+
+:root,
+[data-theme="light"] {
+  /* Base & Surfaces (4 warm elevation levels — never pure #FFFFFF) */
+  --cv-bg-canvas: 244 240 232;        /* #F4F0E8 - Warm parchment shell */
+  --cv-bg-canvas-glow: 250 248 243;   /* #FAF8F3 - Subtle ambient paper center */
+  --cv-surface-panel: 250 248 244;    /* #FAF8F4 - Main panels & header */
+  --cv-surface-card: 252 251 247;     /* #FCFBF7 - Cards, inputs, bubbles */
+  --cv-surface-elevated: 255 253 249; /* #FFFDF9 - Popovers, menus, dialogs */
+  --cv-surface-subtle: 239 234 224;   /* #EFEAE0 - Metric pills, tracks, hover tint */
+
+  /* Primary Accent: Organic Botanical Sage (50..900) */
+  --cv-accent-50: 237 244 240;        /* #EDF4F0 - Soft citation chip & mark bg */
+  --cv-accent-100: 214 231 221;       /* #D6E7DD - User bubble & hover chip */
+  --cv-accent-200: 178 210 192;       /* #B2D2C0 - Subtle accent border / mark ring */
+  --cv-accent-400: 88 142 115;        /* #588E73 - Progress bars & score meter */
+  --cv-accent-500: 59 122 93;         /* #3B7A5D - Focus ring & gradient top */
+  --cv-accent-600: 46 102 77;         /* #2E664D - Primary button fill (>=6.3:1 w/ ivory) */
+  --cv-accent-700: 35 82 61;          /* #23523D - Chip text, links, primary hover */
+  --cv-accent-900: 21 51 38;          /* #153326 - Highlighted passage text */
+  --cv-accent-contrast: 250 248 244;  /* #FAF8F4 - Text on solid accent-600/700 */
+
+  /* Ink / Text Hierarchy (all verified >= 4.5:1 on light surfaces) */
+  --cv-text-primary: 35 31 28;        /* #231F1C - Warm espresso (>14:1) */
+  --cv-text-secondary: 84 77 69;      /* #544D45 - Warm medium umber (>=6.9:1) */
+  --cv-text-muted: 105 96 87;         /* #696057 - Warm stone gray (>=5.1:1) */
+
+  /* Semantic Accents (verified legible on light surfaces) */
+  --cv-success-bg: 234 244 238;       /* #EAF4EE */
+  --cv-success-border: 183 217 196;   /* #B7D9C4 */
+  --cv-success-text: 31 94 59;        /* #1F5E3B */
+  --cv-success-dot: 45 122 79;        /* #2D7A4F */
+
+  --cv-warning-bg: 251 242 225;       /* #FBF2E1 */
+  --cv-warning-border: 228 198 141;   /* #E4C68D */
+  --cv-warning-text: 138 83 8;        /* #8A5308 */
+  --cv-warning-dot: 196 123 20;       /* #C47B14 */
+
+  --cv-error-bg: 252 236 233;         /* #FCECE9 */
+  --cv-error-border: 231 181 172;     /* #E7B5AC */
+  --cv-error-text: 155 44 36;         /* #9B2C24 */
+  --cv-error-dot: 192 57 43;          /* #C0392B */
+
+  --cv-info-bg: 234 241 246;          /* #EAF1F6 */
+  --cv-info-border: 181 204 224;      /* #B5CCE0 */
+  --cv-info-text: 36 84 122;          /* #24547A */
+  --cv-info-bar: 53 110 156;          /* #356E9C */
+
+  /* Borders & Dividers (warm subtle tones) */
+  --cv-border-subtle: 226 220 209;    /* #E2DCD1 */
+  --cv-border-strong: 205 196 181;    /* #CDC4B5 */
+
+  /* Soft Diffused Shadows */
+  --cv-shadow-panel: 0 1px 2px rgba(35, 31, 28, 0.04), 0 8px 24px -6px rgba(35, 31, 28, 0.06);
+  --cv-shadow-card: 0 1px 2px rgba(35, 31, 28, 0.04), 0 3px 10px -2px rgba(35, 31, 28, 0.045);
+  --cv-shadow-elevated: 0 4px 12px -2px rgba(35, 31, 28, 0.08), 0 18px 36px -10px rgba(35, 31, 28, 0.12);
+  --cv-backdrop: rgba(35, 31, 28, 0.28);
+
+  /* Scrollbars */
+  --cv-scrollbar-track: transparent;
+  --cv-scrollbar-thumb: rgba(105, 96, 87, 0.30);
+  --cv-scrollbar-thumb-hover: rgba(84, 77, 69, 0.48);
+
+  /* Inline Code & Prose */
+  --cv-code-bg: #F1ECE2;
+  --cv-code-text: #23523D;
+  --cv-pre-bg: #F5F1E9;
+  --cv-pre-text: #231F1C;
+
+  /* Radii Scale */
+  --cv-radius-sm: 6px;
+  --cv-radius-md: 10px;
+  --cv-radius-lg: 14px;
+  --cv-radius-xl: 18px;
+  --cv-radius-pill: 9999px;
+
+  /* Typography */
+  --cv-font-min: 0.8125rem;
+}
+
+[data-theme="dark"] {
+  --cv-bg-canvas: 2 6 23;
+  --cv-bg-canvas-glow: 11 18 32;
+  --cv-surface-panel: 11 18 32;
+  --cv-surface-card: 15 23 42;
+  --cv-surface-elevated: 20 30 51;
+  --cv-surface-subtle: 30 41 59;
+
+  --cv-accent-50: 16 185 129;
+  --cv-accent-100: 16 185 129;
+  --cv-accent-200: 52 211 153;
+  --cv-accent-400: 52 211 153;
+  --cv-accent-500: 16 185 129;
+  --cv-accent-600: 16 185 129;
+  --cv-accent-700: 110 231 183;
+  --cv-accent-900: 236 253 245;
+  --cv-accent-contrast: 2 6 23;
+
+  --cv-text-primary: 248 250 252;
+  --cv-text-secondary: 203 213 225;
+  --cv-text-muted: 148 163 184;
+
+  --cv-success-bg: 6 78 59;
+  --cv-success-border: 16 185 129;
+  --cv-success-text: 110 231 183;
+  --cv-success-dot: 52 211 153;
+
+  --cv-warning-bg: 120 53 15;
+  --cv-warning-border: 245 158 11;
+  --cv-warning-text: 252 211 77;
+  --cv-warning-dot: 251 191 36;
+
+  --cv-error-bg: 136 19 55;
+  --cv-error-border: 244 63 94;
+  --cv-error-text: 253 164 175;
+  --cv-error-dot: 251 113 133;
+
+  --cv-info-bg: 12 74 110;
+  --cv-info-border: 56 189 248;
+  --cv-info-text: 125 211 252;
+  --cv-info-bar: 56 189 248;
+
+  --cv-border-subtle: 30 41 59;
+  --cv-border-strong: 51 65 85;
+
+  --cv-shadow-panel: 0 2px 12px rgba(0, 0, 0, 0.35);
+  --cv-shadow-card: 0 1px 4px rgba(0, 0, 0, 0.3);
+  --cv-shadow-elevated: 0 12px 32px rgba(0, 0, 0, 0.55);
+  --cv-backdrop: rgba(2, 6, 23, 0.78);
+
+  --cv-scrollbar-track: #090E1A;
+  --cv-scrollbar-thumb: #334155;
+  --cv-scrollbar-thumb-hover: #475569;
+
+  --cv-code-bg: #0F172A;
+  --cv-code-text: #6EE7B7;
+  --cv-pre-bg: #020617;
+  --cv-pre-text: #E2E8F0;
+}
