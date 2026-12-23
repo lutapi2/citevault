@@ -102,3 +102,10 @@ ruff check . && pytest
 # Frontend lint & typecheck
 cd frontend && npm run lint && npx tsc --noEmit
 ```
+
+## AWS Deployment (S3 + ECR + App Runner) & Demo Workspace
+
+- **Object Storage:** Set `AWS_S3_BUCKET`, `AWS_REGION`, and `AWS_S3_PREFIX` to store raw PDF/Markdown files in S3 and serve time-limited presigned URLs via `GET /api/v1/workspaces/{workspace_id}/documents/{document_id}/download-url`.
+- **Container & CI/CD:** Uses `backend/Dockerfile` (non-root Python 3.12) and `.github/workflows/deploy-aws.yml` (OIDC auth → Amazon ECR → AWS App Runner).
+- **Seed Guest Demo:** Run `python -m scripts.seed_demo` to create the `demo-workspace` and ingest `citevault-architecture.md` idempotently.
+

@@ -16,6 +16,11 @@ class Settings(BaseSettings):
     cache_ttl_seconds: int = 300
     rate_limit_requests_per_minute: int = 30
 
+    aws_region: str = "us-east-1"
+    aws_s3_bucket: str = ""
+    aws_s3_prefix: str = ""
+    s3_presigned_url_expires_seconds: int = 900
+
     llm_provider: str = "gemini"
     llm_fallback_providers: str = ""
     llm_api_key: str = ""

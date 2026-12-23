@@ -8,9 +8,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.ai.base import LLMProvider
 from app.ai.gemini import LLMProviderError
-from app.api.deps import get_llm_provider_dep, get_redis_cache_dep
+from app.api.deps import get_document_storage_dep, get_llm_provider_dep, get_redis_cache_dep
 from app.core.config import Settings, get_settings
 from app.core.redis_cache import RedisCache
+from app.core.storage import S3DocumentStorage
 from app.db.session import get_db_session
 from app.services.ingestion import (
     DocumentIngestionError,
@@ -57,12 +58,22 @@ class DocumentChunkResponse(BaseModel):
     token_estimate: int
 
 
+class DocumentDownloadUrlResponse(BaseModel):
+    """Time-limited presigned AWS S3 download URL for a source document."""
+
+    document_id: uuid.UUID
+    filename: str
+    url: str
+    expires_in_seconds: int
+
+
 @router.post("", response_model=DocumentResponse, status_code=status.HTTP_201_CREATED)
 async def upload_document_endpoint(
     workspace_id: uuid.UUID,
     session: Annotated[AsyncSession, Depends(get_db_session)],
     llm_provider: Annotated[LLMProvider, Depends(get_llm_provider_dep)],
     cache: Annotated[RedisCache, Depends(get_redis_cache_dep)],
+    storage: Annotated[S3DocumentStorage, Depends(get_document_storage_dep)],
     settings: Annotated[Settings, Depends(get_settings)],
     file: Annotated[UploadFile, File()],
 ) -> DocumentResponse:
@@ -90,6 +101,14 @@ async def upload_document_endpoint(
     except LLMProviderError as exc:
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc)) from exc
 
+    if storage.enabled:
+        storage.upload_document(
+            workspace_id=workspace_id,
+            sha256=document.sha256,
+            filename=document.filename,
+            content_type=document.content_type,
+            raw_bytes=raw_bytes,
+        )
     await cache.invalidate_workspace(workspace_id)
     return DocumentResponse.model_validate(document)
 
@@ -130,16 +149,62 @@ async def list_document_chunks_endpoint(
     return [DocumentChunkResponse.model_validate(chunk) for chunk in chunks]
 
 
+@router.get("/{document_id}/download-url", response_model=DocumentDownloadUrlResponse)
+async def get_document_download_url_endpoint(
+    workspace_id: uuid.UUID,
+    document_id: uuid.UUID,
+    session: Annotated[AsyncSession, Depends(get_db_session)],
+    storage: Annotated[S3DocumentStorage, Depends(get_document_storage_dep)],
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> DocumentDownloadUrlResponse:
+    """Return a time-limited presigned AWS S3 URL to inspect the original document."""
+    document = await get_workspace_document(session, workspace_id, document_id)
+    if document is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Document not found.")
+    if not storage.enabled:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="AWS S3 document storage is not configured.",
+        )
+    url = storage.generate_download_url(
+        workspace_id=workspace_id,
+        sha256=document.sha256,
+        filename=document.filename,
+        expires_in_seconds=settings.s3_presigned_url_expires_seconds,
+    )
+    if not url:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Unable to generate presigned download URL.",
+        )
+    return DocumentDownloadUrlResponse(
+        document_id=document.id,
+        filename=document.filename,
+        url=url,
+        expires_in_seconds=settings.s3_presigned_url_expires_seconds,
+    )
+
+
 @router.delete("/{document_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_document_endpoint(
     workspace_id: uuid.UUID,
     document_id: uuid.UUID,
     session: Annotated[AsyncSession, Depends(get_db_session)],
     cache: Annotated[RedisCache, Depends(get_redis_cache_dep)],
+    storage: Annotated[S3DocumentStorage, Depends(get_document_storage_dep)],
 ) -> Response:
     """Delete a document scoped to the specified workspace."""
+    document = await get_workspace_document(session, workspace_id, document_id)
+    if document is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Document not found.")
     deleted = await delete_workspace_document(session, workspace_id, document_id)
     if not deleted:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Document not found.")
+    if storage.enabled:
+        storage.delete_document(
+            workspace_id=workspace_id,
+            sha256=document.sha256,
+            filename=document.filename,
+        )
     await cache.invalidate_workspace(workspace_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
