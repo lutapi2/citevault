@@ -2,22 +2,24 @@
 
 > **Verifiable AI Document Intelligence & Hybrid RAG Workspace** — Upload technical documents, ask complex questions, and receive streamed answers grounded in exact page-level citations.
 
-![Status](https://img.shields.io/badge/status-in%20development-blue)
+![Status](https://img.shields.io/badge/status-active-16a34a)
 ![Backend](https://img.shields.io/badge/FastAPI-Python%203.12-009688)
-![Frontend](https://img.shields.io/badge/Next.js-TypeScript-000000)
+![Frontend](https://img.shields.io/badge/Next.js%2015-TypeScript-000000)
 ![Database](https://img.shields.io/badge/PostgreSQL-pgvector-336791)
+![CI](https://img.shields.io/badge/CI-GitHub%20Actions-2088FF)
 
 ---
 
 ## Overview
 
-**CiteVault** is a full-stack AI engineering project built to solve a common failure mode in naive RAG applications: unverified answers, weak keyword recall, and missing tenant isolation.
+**CiteVault** is a full-stack AI engineering platform designed to solve the most common failure modes in naive RAG systems: unverified claims, weak keyword recall, hallucinated answers, and missing tenant isolation.
 
-### Core Capabilities (Roadmap)
-- [x] **Milestone 1:** Monorepo architecture, FastAPI health/config foundation, Next.js + TypeScript shell, CI pipeline.
-- [x] **Milestone 2:** PostgreSQL + `pgvector` schema, Alembic migrations, workspace isolation, and PDF/Markdown ingestion pipeline.
-- [x] **Milestone 3:** Hybrid Search (Vector similarity + PostgreSQL Full-Text Search via Reciprocal Rank Fusion) and SSE streaming with inline `[1]` citations.
-- [x] **Milestone 4:** Interactive source viewer, RAG evaluation suite (`Recall@K` & groundedness), latency/token logging, and live deployment (Vercel + Render).
+### Core Capabilities
+- **Multi-Workspace Isolation:** Versioned PostgreSQL + `pgvector` schema managed via Alembic migrations (`0001_initial_pgvector_schema`, `0002_add_query_logs`) for isolated document intelligence.
+- **Hybrid Retrieval (RRF):** Combines dense vector similarity with PostgreSQL Full-Text Search (`tsvector`) via **Reciprocal Rank Fusion (RRF)** to catch both semantic concepts and exact technical terms/IDs.
+- **Real-Time SSE Streaming & Inline Citations:** Streams responses with clickable `[1]` page-level inline citations connected to an interactive split-screen source inspector (`SourceDrawer` / `SourceViewer`).
+- **Automated Evaluation Suite (`evals.py`):** Built-in `Recall@K`, citation coverage, lexical groundedness, honest-refusal guardrails, and optional **LLM-as-a-Judge** scoring (`judge_groundedness_with_llm`).
+- **Telemetry & Quality Gates:** Logs latency/token telemetry per query and enforces `ruff`, `pytest`, `eslint`, `tsc`, and Next.js build checks via GitHub Actions CI.
 
 ---
 
@@ -25,11 +27,12 @@
 
 ```mermaid
 flowchart LR
-    User["User (Next.js + TypeScript)"] -->|HTTPS / SSE| API["FastAPI Backend"]
-    API -->|Auth & Queries| DB["PostgreSQL + pgvector"]
-    API -->|Embeddings & Generation| LLM["LLM Provider (Gemini / OpenAI)"]
-    API -->|Ingestion Pipeline| Chunker["PDF/MD Chunker + Metadata"]
-    Chunker -->|Store Vectors & tsvector| DB
+    User["User (Next.js 15 + TypeScript)"] -->|HTTPS / SSE| API["FastAPI Backend (Python 3.12)"]
+    API -->|Workspaces, RRF & Telemetry| DB["PostgreSQL + pgvector"]
+    API -->|Provider-Agnostic Adapter| LLM["LLM Provider (Gemini / OpenAI-ready)"]
+    API -->|PDF / MD Ingestion| Chunker["Chunker + Page Metadata"]
+    Chunker -->|Vectors & tsvector| DB
+    API -->|Automated Harness| Evals["Recall@K + LLM-as-a-Judge Evals"]
 ```
 
 ---
@@ -38,89 +41,43 @@ flowchart LR
 
 | Layer | Technology | Purpose |
 | :--- | :--- | :--- |
-| **Frontend** | Next.js (App Router), TypeScript, Tailwind CSS | Responsive UI, streaming chat, interactive citation inspector |
-| **Backend** | Python 3.12, FastAPI, Pydantic v2 | Typed REST + SSE API, ingestion orchestration, validation |
-| **Database** | PostgreSQL + `pgvector` | Relational workspace data, vector embeddings, and full-text search |
-| **AI Layer** | Provider-agnostic adapter (Gemini / OpenAI) | Embeddings, structured generation, and automated RAG evals |
-| **Quality & CI** | `pytest`, `ruff`, ESLint, GitHub Actions | Automated linting, type checking, and unit/integration tests |
-| **Deployment** | Vercel (Frontend), Render (Backend), Neon/Supabase (DB) | Production hosting with zero-secret git hygiene |
+| **Frontend** | Next.js 15 (App Router), TypeScript, Tailwind CSS | Streaming chat UI, workspace selector, clickable citation viewer |
+| **Backend** | Python 3.12, FastAPI, Pydantic v2, Async SQLAlchemy | Typed REST + SSE API, ingestion orchestration, telemetry |
+| **Database** | PostgreSQL 16 + `pgvector`, Alembic | Isolated workspaces, vector embeddings, full-text search & query logs |
+| **AI & Evals** | Provider-agnostic adapter, RRF, `evals.py` | Hybrid retrieval, inline grounding, `Recall@K` & LLM-as-a-Judge |
+| **Quality & CI** | `pytest`, `ruff`, ESLint, `tsc`, GitHub Actions | Automated linting, type checking, and unit/integration tests |
+| **Deployment** | Docker Compose, Render Blueprint, Vercel | Reproducible local stack and cloud-ready deployment |
 
 ---
 
-## Repository Structure
+## Local Quickstart
 
-```text
-citevault/
-├── .github/workflows/ci.yml   # Automated lint, typecheck & test pipeline
-├── backend/                   # FastAPI application & AI/RAG modules
-│   ├── app/
-│   │   ├── ai/                # LLM provider adapters, chunking, retrieval
-│   │   ├── api/v1/            # Versioned HTTP & SSE routes
-│   │   ├── core/              # Settings & security configuration
-│   │   ├── db/                # SQLAlchemy models & Alembic migrations
-│   │   └── services/          # Business logic layer
-│   └── tests/                 # Pytest unit & integration suite
-├── frontend/                  # Next.js + TypeScript client
-└── docker-compose.yml         # Optional local PostgreSQL + pgvector
-```
-
----
-
-## Local Setup
-
-### Prerequisites
-- Python 3.12+
-- Node.js 20+ (LTS)
-- PostgreSQL 16+ with `pgvector` (via Docker Compose or cloud free tier such as Neon / Supabase)
-
-### 1. Database (Docker + pgvector)
 ```powershell
+# 1. Start PostgreSQL + pgvector
 docker compose up -d --wait
-```
 
-### 2. Backend
-```bash
+# 2. Backend
 cd backend
 python -m venv .venv
-# Windows PowerShell:
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt -r requirements-dev.txt
 copy .env.example .env
-# Set LLM_PROVIDER=gemini and LLM_API_KEY=<your Google AI Studio key> in backend/.env
 alembic upgrade head
 uvicorn app.main:app --reload
-```
 
-Or on Windows, run the bootstrap script after starting Docker Desktop:
-```powershell
-.\scripts\bootstrap.ps1
-```
-
-### 3. Frontend
-```bash
+# 3. Frontend (new terminal)
 cd frontend
 npm install
 copy .env.example .env.local
 npm run dev
 ```
 
-### 4. Run Tests & Linters
+## Verification Checks
+
 ```bash
 # Backend
-cd backend
-ruff check .
-pytest
+cd backend && ruff check . && pytest
 
 # Frontend
-cd frontend
-npm run lint
-npx tsc --noEmit
+cd frontend && npm run lint && npx tsc --noEmit
 ```
-
----
-
-## Deployment (Neon/Supabase + Render + Vercel)
-
-1. **PostgreSQL + `pgvector` (Neon or Supabase):** Enable the `vector` extension and copy the PostgreSQL connection URI.
-2. **Backend (Render):** Use the root [render.yaml](render.yaml) Blueprint. Configure `DATABASE_URL`, `LLM_API_KEY` (Google AI Studio), and `CORS_ORIGINS` (your Vercel URL). Render automatically runs `alembic upgrade head` before starting `uvicorn`.
-3. **Frontend (Vercel):** Import the repository with `frontend` as the Root Directory (configured via [frontend/vercel.json](frontend/vercel.json)) and set `NEXT_PUBLIC_API_URL=https://<your-render-service>.onrender.com/api/v1`.
