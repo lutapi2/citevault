@@ -8,8 +8,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.ai.base import LLMProvider
 from app.ai.gemini import LLMProviderError
-from app.api.deps import get_llm_provider_dep
+from app.api.deps import get_llm_provider_dep, get_redis_cache_dep
 from app.core.config import Settings, get_settings
+from app.core.redis_cache import RedisCache
 from app.db.session import get_db_session
 from app.services.ingestion import (
     DocumentIngestionError,
@@ -61,6 +62,7 @@ async def upload_document_endpoint(
     workspace_id: uuid.UUID,
     session: Annotated[AsyncSession, Depends(get_db_session)],
     llm_provider: Annotated[LLMProvider, Depends(get_llm_provider_dep)],
+    cache: Annotated[RedisCache, Depends(get_redis_cache_dep)],
     settings: Annotated[Settings, Depends(get_settings)],
     file: Annotated[UploadFile, File()],
 ) -> DocumentResponse:
@@ -88,6 +90,7 @@ async def upload_document_endpoint(
     except LLMProviderError as exc:
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc)) from exc
 
+    await cache.invalidate_workspace(workspace_id)
     return DocumentResponse.model_validate(document)
 
 
@@ -132,9 +135,11 @@ async def delete_document_endpoint(
     workspace_id: uuid.UUID,
     document_id: uuid.UUID,
     session: Annotated[AsyncSession, Depends(get_db_session)],
+    cache: Annotated[RedisCache, Depends(get_redis_cache_dep)],
 ) -> Response:
     """Delete a document scoped to the specified workspace."""
     deleted = await delete_workspace_document(session, workspace_id, document_id)
     if not deleted:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Document not found.")
+    await cache.invalidate_workspace(workspace_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)

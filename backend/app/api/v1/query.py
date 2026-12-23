@@ -2,14 +2,16 @@ import uuid
 from datetime import datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.ai.base import LLMProvider
 from app.ai.gemini import LLMProviderError
-from app.api.deps import get_llm_provider_dep
+from app.api.deps import get_llm_provider_dep, get_redis_cache_dep
+from app.core.config import Settings, get_settings
+from app.core.redis_cache import RedisCache
 from app.db.session import get_db_session
 from app.services.query import (
     answer_query,
@@ -113,10 +115,35 @@ class WorkspaceMetricsResponse(BaseModel):
 async def hybrid_search_endpoint(
     workspace_id: uuid.UUID,
     payload: SearchRequest,
+    request: Request,
     session: Annotated[AsyncSession, Depends(get_db_session)],
     llm_provider: Annotated[LLMProvider, Depends(get_llm_provider_dep)],
+    cache: Annotated[RedisCache, Depends(get_redis_cache_dep)],
+    settings: Annotated[Settings, Depends(get_settings)],
 ) -> SearchResponse:
     """Execute hybrid vector + full-text search with RRF fusion."""
+    client_ip = request.client.host if request.client else "unknown"
+    allowed, _ = await cache.allow_request(
+        scope="search",
+        identifier=client_ip,
+        limit=settings.rate_limit_requests_per_minute,
+    )
+    if not allowed:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Rate limit exceeded. Please retry shortly.",
+        )
+
+    cached = await cache.get_query_cache(
+        workspace_id=workspace_id,
+        kind="search",
+        query=payload.query,
+        top_k=payload.top_k,
+        document_ids=payload.document_ids,
+    )
+    if cached is not None:
+        return SearchResponse.model_validate(cached)
+
     try:
         citations = await run_hybrid_search(
             session,
@@ -134,21 +161,56 @@ async def hybrid_search_endpoint(
     except LLMProviderError as exc:
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc)) from exc
 
-    return SearchResponse(
+    response = SearchResponse(
         workspace_id=workspace_id,
         query=payload.query,
         citations=[CitationResponse.model_validate(c) for c in citations],
     )
+    await cache.set_query_cache(
+        workspace_id=workspace_id,
+        kind="search",
+        query=payload.query,
+        top_k=payload.top_k,
+        payload=response.model_dump(mode="json"),
+        ttl_seconds=settings.cache_ttl_seconds,
+        document_ids=payload.document_ids,
+    )
+    return response
 
 
 @router.post("/query", response_model=QueryResponse)
 async def query_workspace_endpoint(
     workspace_id: uuid.UUID,
     payload: QueryRequest,
+    request: Request,
     session: Annotated[AsyncSession, Depends(get_db_session)],
     llm_provider: Annotated[LLMProvider, Depends(get_llm_provider_dep)],
+    cache: Annotated[RedisCache, Depends(get_redis_cache_dep)],
+    settings: Annotated[Settings, Depends(get_settings)],
 ) -> QueryResponse:
     """Answer a question strictly grounded in workspace documents."""
+    client_ip = request.client.host if request.client else "unknown"
+    allowed, _ = await cache.allow_request(
+        scope="query",
+        identifier=client_ip,
+        limit=settings.rate_limit_requests_per_minute,
+    )
+    if not allowed:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Rate limit exceeded. Please retry shortly.",
+        )
+
+    cached = await cache.get_query_cache(
+        workspace_id=workspace_id,
+        kind="query",
+        query=payload.question,
+        top_k=payload.top_k,
+        document_ids=payload.document_ids,
+    )
+    if cached is not None:
+        return QueryResponse.model_validate(cached)
+
     try:
         result = await answer_query(
             session,
@@ -166,7 +228,7 @@ async def query_workspace_endpoint(
     except LLMProviderError as exc:
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc)) from exc
 
-    return QueryResponse(
+    response = QueryResponse(
         workspace_id=workspace_id,
         question=payload.question,
         answer=result.answer,
@@ -177,16 +239,40 @@ async def query_workspace_endpoint(
         completion_tokens_estimate=result.completion_tokens_estimate,
         total_tokens_estimate=result.total_tokens_estimate,
     )
+    await cache.set_query_cache(
+        workspace_id=workspace_id,
+        kind="query",
+        query=payload.question,
+        top_k=payload.top_k,
+        payload=response.model_dump(mode="json"),
+        ttl_seconds=settings.cache_ttl_seconds,
+        document_ids=payload.document_ids,
+    )
+    return response
 
 
 @router.post("/query/stream")
 async def stream_query_workspace_endpoint(
     workspace_id: uuid.UUID,
     payload: QueryRequest,
+    request: Request,
     session: Annotated[AsyncSession, Depends(get_db_session)],
     llm_provider: Annotated[LLMProvider, Depends(get_llm_provider_dep)],
+    cache: Annotated[RedisCache, Depends(get_redis_cache_dep)],
+    settings: Annotated[Settings, Depends(get_settings)],
 ) -> StreamingResponse:
     """Stream citations and grounded answer tokens over Server-Sent Events (SSE)."""
+    client_ip = request.client.host if request.client else "unknown"
+    allowed, _ = await cache.allow_request(
+        scope="query_stream",
+        identifier=client_ip,
+        limit=settings.rate_limit_requests_per_minute,
+    )
+    if not allowed:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Rate limit exceeded. Please retry shortly.",
+        )
     try:
         chunks = await retrieve_workspace_chunks(
             session,

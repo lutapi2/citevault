@@ -12,10 +12,20 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost:3000"
 
     database_url: str = ""
+    redis_url: str = ""
+    cache_ttl_seconds: int = 300
+    rate_limit_requests_per_minute: int = 30
+
     llm_provider: str = "gemini"
+    llm_fallback_providers: str = ""
     llm_api_key: str = ""
     llm_chat_model: str = "gemini-3.5-flash-lite"
     llm_embedding_model: str = "gemini-embedding-001"
+    openai_api_key: str = ""
+    openai_chat_model: str = "gpt-4o-mini"
+    openai_embedding_model: str = "text-embedding-3-small"
+    anthropic_api_key: str = ""
+    anthropic_chat_model: str = "claude-3-5-haiku-latest"
     embedding_dimensions: int = 768
     max_upload_bytes: int = 10 * 1024 * 1024
 
@@ -29,6 +39,15 @@ class Settings(BaseSettings):
     def cors_origin_list(self) -> list[str]:
         """Parse comma-separated CORS origins into a clean list."""
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
+
+    @property
+    def fallback_provider_list(self) -> list[str]:
+        """Parse comma-separated fallback LLM provider names in priority order."""
+        return [
+            p.strip().lower()
+            for p in self.llm_fallback_providers.split(",")
+            if p.strip()
+        ]
 
 
 @lru_cache

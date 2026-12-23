@@ -1,25 +1,29 @@
 # CiteVault
 
-> **Verifiable AI Document Intelligence & Hybrid RAG Workspace** — Upload technical documents, ask complex questions, and receive streamed answers grounded in exact page-level citations.
+> **Verifiable AI Document Intelligence, Hybrid RAG & MCP Workspace** — Upload technical documents, ask complex questions, and receive streamed answers grounded in exact page-level citations with multi-LLM failover and Redis caching.
 
 ![Status](https://img.shields.io/badge/status-active-16a34a)
 ![Backend](https://img.shields.io/badge/FastAPI-Python%203.12-009688)
 ![Frontend](https://img.shields.io/badge/Next.js%2015-TypeScript-000000)
 ![Database](https://img.shields.io/badge/PostgreSQL-pgvector-336791)
+![Cache](https://img.shields.io/badge/Redis-Cache%20%26%20Rate%20Limit-DC382D)
+![MCP](https://img.shields.io/badge/MCP-Model%20Context%20Protocol-0f172a)
 ![CI](https://img.shields.io/badge/CI-GitHub%20Actions-2088FF)
 
 ---
 
 ## Overview
 
-**CiteVault** is a full-stack AI engineering platform designed to solve the most common failure modes in naive RAG systems: unverified claims, weak keyword recall, hallucinated answers, and missing tenant isolation.
+**CiteVault** is a full-stack AI engineering platform designed to solve the most common failure modes in naive RAG systems: unverified claims, weak keyword recall, provider rate limits/outages, uncached latency, and missing tenant isolation.
 
 ### Core Capabilities
 - **Multi-Workspace Isolation:** Versioned PostgreSQL + `pgvector` schema managed via Alembic migrations (`0001_initial_pgvector_schema`, `0002_add_query_logs`) for isolated document intelligence.
 - **Hybrid Retrieval (RRF):** Combines dense vector similarity with PostgreSQL Full-Text Search (`tsvector`) via **Reciprocal Rank Fusion (RRF)** to catch both semantic concepts and exact technical terms/IDs.
+- **Multi-LLM Gateway & Automatic Failover (`fallback.py`):** Provider-agnostic adapters for **Google Gemini**, **OpenAI**, and **Anthropic Claude** with retry/exponential backoff and automatic failover before streaming begins.
+- **Redis Caching & Rate Limiting (`redis_cache.py`):** Scoped query/search response caching with TTL, automatic workspace invalidation on document upload/delete, fixed-window IP rate limiting (`429 Too Many Requests`), and graceful fail-open behavior when Redis is unavailable.
+- **MCP Server (`mcp_server.py`):** Official Model Context Protocol (`FastMCP`) server exposing `list_workspaces`, `hybrid_search_citations`, and `verify_claim_groundedness` to AI clients (Claude Desktop, Cursor, Antigravity).
 - **Real-Time SSE Streaming & Inline Citations:** Streams responses with clickable `[1]` page-level inline citations connected to an interactive split-screen source inspector (`SourceDrawer` / `SourceViewer`).
-- **Automated Evaluation Suite (`evals.py`):** Built-in `Recall@K`, citation coverage, lexical groundedness, honest-refusal guardrails, and optional **LLM-as-a-Judge** scoring (`judge_groundedness_with_llm`).
-- **Telemetry & Quality Gates:** Logs latency/token telemetry per query and enforces `ruff`, `pytest`, `eslint`, `tsc`, and Next.js build checks via GitHub Actions CI.
+- **Automated Evaluation Suite (`evals.py` & `benchmarks/run_eval.py`):** Built-in `Recall@K`, citation coverage, lexical groundedness, honest-refusal guardrails, and optional **LLM-as-a-Judge** scoring (`judge_groundedness_with_llm`).
 
 ---
 
@@ -28,8 +32,11 @@
 ```mermaid
 flowchart LR
     User["User (Next.js 15 + TypeScript)"] -->|HTTPS / SSE| API["FastAPI Backend (Python 3.12)"]
-    API -->|Workspaces, RRF & Telemetry| DB["PostgreSQL + pgvector"]
-    API -->|Provider-Agnostic Adapter| LLM["LLM Provider (Gemini / OpenAI-ready)"]
+    MCPClient["MCP Client (Claude / Cursor)"] -->|stdio MCP| MCP["CiteVault FastMCP Server"]
+    MCP --> API
+    API -->|Cache & Rate Limit| Redis["Redis 7 (TTL + Invalidation)"]
+    API -->|Workspaces, RRF & Telemetry| DB["PostgreSQL 16 + pgvector"]
+    API -->|Fallback Gateway| LLM["Gemini / OpenAI / Anthropic"]
     API -->|PDF / MD Ingestion| Chunker["Chunker + Page Metadata"]
     Chunker -->|Vectors & tsvector| DB
     API -->|Automated Harness| Evals["Recall@K + LLM-as-a-Judge Evals"]
@@ -37,23 +44,33 @@ flowchart LR
 
 ---
 
-## Tech Stack
+## MCP Server Integration
 
-| Layer | Technology | Purpose |
-| :--- | :--- | :--- |
-| **Frontend** | Next.js 15 (App Router), TypeScript, Tailwind CSS | Streaming chat UI, workspace selector, clickable citation viewer |
-| **Backend** | Python 3.12, FastAPI, Pydantic v2, Async SQLAlchemy | Typed REST + SSE API, ingestion orchestration, telemetry |
-| **Database** | PostgreSQL 16 + `pgvector`, Alembic | Isolated workspaces, vector embeddings, full-text search & query logs |
-| **AI & Evals** | Provider-agnostic adapter, RRF, `evals.py` | Hybrid retrieval, inline grounding, `Recall@K` & LLM-as-a-Judge |
-| **Quality & CI** | `pytest`, `ruff`, ESLint, `tsc`, GitHub Actions | Automated linting, type checking, and unit/integration tests |
-| **Deployment** | Docker Compose, Render Blueprint, Vercel | Reproducible local stack and cloud-ready deployment |
+Add CiteVault directly to Claude Desktop, Cursor, or any MCP-compatible host:
+
+```json
+{
+  "mcpServers": {
+    "citevault": {
+      "command": "python",
+      "args": ["-m", "app.mcp_server"],
+      "cwd": "backend",
+      "env": {
+        "DATABASE_URL": "postgresql+psycopg://citevault:citevault_dev_password@localhost:5432/citevault",
+        "LLM_PROVIDER": "gemini",
+        "LLM_API_KEY": "<your-key>"
+      }
+    }
+  }
+}
+```
 
 ---
 
 ## Local Quickstart
 
 ```powershell
-# 1. Start PostgreSQL + pgvector
+# 1. Start PostgreSQL + pgvector and Redis
 docker compose up -d --wait
 
 # 2. Backend
@@ -72,12 +89,16 @@ copy .env.example .env.local
 npm run dev
 ```
 
-## Verification Checks
+## Evaluation Benchmark & Quality Gates
 
 ```bash
-# Backend
-cd backend && ruff check . && pytest
+# Run golden RAG evaluation benchmark
+cd backend
+python -m benchmarks.run_eval --workspace-id <WORKSPACE_UUID> --k 5 --llm-judge
 
-# Frontend
+# Backend lint & tests
+ruff check . && pytest
+
+# Frontend lint & typecheck
 cd frontend && npm run lint && npx tsc --noEmit
 ```

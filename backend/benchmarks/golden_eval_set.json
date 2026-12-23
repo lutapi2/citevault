@@ -1,0 +1,27 @@
+[
+  {
+    "question": "How does CiteVault combine semantic vector search with keyword matching?",
+    "expected_filenames": ["citevault-architecture.md"],
+    "expected_keywords": ["reciprocal rank fusion", "pgvector", "full-text"]
+  },
+  {
+    "question": "What happens when retrieved workspace context does not support an answer?",
+    "expected_filenames": ["citevault-architecture.md"],
+    "expected_keywords": ["refusal", "groundedness", "citations"]
+  },
+  {
+    "question": "Which evaluation metrics are automated in the RAG harness?",
+    "expected_filenames": ["citevault-architecture.md"],
+    "expected_keywords": ["recall", "groundedness", "llm-as-a-judge"]
+  },
+  {
+    "question": "How are multi-provider LLM rate limits or outages handled?",
+    "expected_filenames": ["citevault-architecture.md"],
+    "expected_keywords": ["fallback", "retry", "backoff"]
+  },
+  {
+    "question": "What caching and rate limiting layer protects the query endpoints?",
+    "expected_filenames": ["citevault-architecture.md"],
+    "expected_keywords": ["redis", "ttl", "invalidation"]
+  }
+]
