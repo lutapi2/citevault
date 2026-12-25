@@ -1,0 +1,143 @@
+{
+  "corpus": [
+    {
+      "filename": "retrieval-architecture.pdf",
+      "page": 1,
+      "title": "Dense Vector Indexing",
+      "content": "CiteVault stores 768-dimensional embeddings in PostgreSQL using pgvector with an HNSW cosine distance operator class ix_document_chunks_embedding_hnsw for semantic paraphrase recall across technical manuals."
+    },
+    {
+      "filename": "retrieval-architecture.pdf",
+      "page": 2,
+      "title": "Lexical Full-Text Search",
+      "content": "Exact identifier lookups rely on a persisted PostgreSQL TSVECTOR column indexed via GIN ix_document_chunks_search_vector and queried with websearch_to_tsquery and ts_rank_cd scoring."
+    },
+    {
+      "filename": "retrieval-architecture.pdf",
+      "page": 3,
+      "title": "Reciprocal Rank Fusion",
+      "content": "Hybrid retrieval merges dense and lexical candidate lists via Reciprocal Rank Fusion with smoothing constant rrf_k=60, preventing high-variance raw scores from dominating top_k citation selection."
+    },
+    {
+      "filename": "llm-gateway-spec.pdf",
+      "page": 1,
+      "title": "Provider Failover Policy",
+      "content": "FallbackLLMProvider wraps Gemini, OpenAI, and Anthropic adapters with exponential backoff retries on error code CV_LLM_429 and transparent failover before the first streamed SSE token is emitted."
+    },
+    {
+      "filename": "llm-gateway-spec.pdf",
+      "page": 2,
+      "title": "Mid-Stream Safety Rule",
+      "content": "If an upstream disconnect code CV_STREAM_502 occurs after partial tokens were already yielded to the client, the gateway aborts cleanly instead of replaying duplicate text."
+    },
+    {
+      "filename": "redis-layer.pdf",
+      "page": 1,
+      "title": "Scoped Query Cache",
+      "content": "Search and RAG responses are cached under deterministic SHA-256 keys prefixed by cv_ws_cache with a default 300-second TTL and automatic SCAN invalidation whenever documents are ingested or deleted."
+    },
+    {
+      "filename": "redis-layer.pdf",
+      "page": 2,
+      "title": "Atomic Rate Limiter",
+      "content": "Endpoint protection uses fixed-window Redis INCR and EXPIRE counters under prefix cv_rl_quota enforcing 30 requests per 60-second window and returning HTTP 429 while failing open if the cache node is unreachable."
+    },
+    {
+      "filename": "security-storage.pdf",
+      "page": 1,
+      "title": "Tenant Isolation Boundary",
+      "content": "Every SQLAlchemy query, chunk lookup, and object key enforces strict workspace_id filtering with uq_documents_workspace_sha256 deduplication and maximum upload cap of 10485760 bytes (10 MB)."
+    },
+    {
+      "filename": "security-storage.pdf",
+      "page": 2,
+      "title": "AWS S3 Presigned Access",
+      "content": "Raw PDF binaries are stored privately in AWS S3 under tenant object prefixes via boto3 and inspected through 900-second presigned GET URLs issued by the download_url endpoint."
+    },
+    {
+      "filename": "mcp-integration.pdf",
+      "page": 1,
+      "title": "FastMCP Server Tools",
+      "content": "The stdio MCP server exposes three Pydantic-validated tools: list_workspaces, hybrid_search_citations, and verify_claim_groundedness for IDE coding agents."
+    },
+    {
+      "filename": "evals-telemetry.pdf",
+      "page": 1,
+      "title": "Groundedness & Honest Refusal",
+      "content": "Heuristic groundedness combines 50 percent sentence-level inline citation coverage with 50 percent lexical evidence overlap, plus an optional LLM_as_a_Judge JSON verifier and strict NO_CONTEXT_MESSAGE refusal when no supporting chunks exist."
+    },
+    {
+      "filename": "evals-telemetry.pdf",
+      "page": 2,
+      "title": "Query Telemetry Schema",
+      "content": "Migration 0002_add_query_logs records prompt_tokens_estimate, completion_tokens_estimate, latency_ms, used_citation_count, and active model_name indexed by ix_query_logs_workspace_created."
+    },
+    {
+      "filename": "devops-aws.pdf",
+      "page": 1,
+      "title": "Container Hardening",
+      "content": "The production Python 3.12-slim Dockerfile runs under unprivileged account appuser on port 8000 with an internal urllib healthcheck against api_v1_health and startup alembic upgrade head migrations."
+    },
+    {
+      "filename": "devops-aws.pdf",
+      "page": 2,
+      "title": "OIDC Continuous Deployment",
+      "content": "Workflow deploy_aws_yml authenticates via GitHub OIDC role AWS_ROLE_TO_ASSUME, pushes immutable SHA tags to Amazon ECR citevault_api, and triggers AWS App Runner deployment."
+    }
+  ],
+  "queries": [
+    {"question": "Which index name accelerates cosine distance in pgvector?", "expected_filename": "retrieval-architecture.pdf", "expected_keyword": "ix_document_chunks_embedding_hnsw", "claim_terms": "pgvector HNSW cosine distance operator class ix_document_chunks_embedding_hnsw"},
+    {"question": "Where is ix_document_chunks_search_vector defined?", "expected_filename": "retrieval-architecture.pdf", "expected_keyword": "ix_document_chunks_search_vector", "claim_terms": "persisted PostgreSQL TSVECTOR column indexed via GIN ix_document_chunks_search_vector"},
+    {"question": "What smoothing constant rrf_k does Reciprocal Rank Fusion configure?", "expected_filename": "retrieval-architecture.pdf", "expected_keyword": "rrf_k", "claim_terms": "Reciprocal Rank Fusion smoothing constant rrf_k top_k citation selection"},
+    {"question": "How is error code CV_LLM_429 handled?", "expected_filename": "llm-gateway-spec.pdf", "expected_keyword": "cv_llm_429", "claim_terms": "FallbackLLMProvider exponential backoff retries on error code CV_LLM_429"},
+    {"question": "What happens on error code CV_STREAM_502 mid-response?", "expected_filename": "llm-gateway-spec.pdf", "expected_keyword": "cv_stream_502", "claim_terms": "upstream disconnect code CV_STREAM_502 partial tokens gateway aborts cleanly"},
+    {"question": "Which key prefix cv_ws_cache stores workspace responses?", "expected_filename": "redis-layer.pdf", "expected_keyword": "cv_ws_cache", "claim_terms": "deterministic SHA-256 keys prefixed by cv_ws_cache 300-second TTL"},
+    {"question": "What prefix cv_rl_quota tracks per-IP request limits?", "expected_filename": "redis-layer.pdf", "expected_keyword": "cv_rl_quota", "claim_terms": "fixed-window Redis INCR EXPIRE counters prefix cv_rl_quota"},
+    {"question": "How does uq_documents_workspace_sha256 enforce deduplication?", "expected_filename": "security-storage.pdf", "expected_keyword": "uq_documents_workspace_sha256", "claim_terms": "workspace_id filtering uq_documents_workspace_sha256 deduplication"},
+    {"question": "Where is the 10485760 byte upload cap enforced?", "expected_filename": "security-storage.pdf", "expected_keyword": "10485760", "claim_terms": "maximum upload cap 10485760 bytes workspace_id"},
+    {"question": "What expiration duration applies to 900-second S3 links?", "expected_filename": "security-storage.pdf", "expected_keyword": "900", "claim_terms": "boto3 inspected through 900-second presigned GET URLs"},
+    {"question": "What does the download_url endpoint return?", "expected_filename": "security-storage.pdf", "expected_keyword": "download_url", "claim_terms": "AWS S3 boto3 presigned GET URLs issued by download_url endpoint"},
+    {"question": "What does MCP tool verify_claim_groundedness evaluate?", "expected_filename": "mcp-integration.pdf", "expected_keyword": "verify_claim_groundedness", "claim_terms": "stdio MCP server Pydantic-validated tools verify_claim_groundedness"},
+    {"question": "How do agents call hybrid_search_citations?", "expected_filename": "mcp-integration.pdf", "expected_keyword": "hybrid_search_citations", "claim_terms": "stdio MCP server exposes hybrid_search_citations for IDE coding agents"},
+    {"question": "What fields are added in migration 0002_add_query_logs?", "expected_filename": "evals-telemetry.pdf", "expected_keyword": "0002_add_query_logs", "claim_terms": "Migration 0002_add_query_logs records prompt_tokens_estimate latency_ms"},
+    {"question": "What table index ix_query_logs_workspace_created speeds up telemetry?", "expected_filename": "evals-telemetry.pdf", "expected_keyword": "ix_query_logs_workspace_created", "claim_terms": "latency_ms active model_name indexed by ix_query_logs_workspace_created"},
+    {"question": "Why does Dockerfile switch to account appuser?", "expected_filename": "devops-aws.pdf", "expected_keyword": "appuser", "claim_terms": "Python 3.12-slim Dockerfile runs under unprivileged account appuser"},
+    {"question": "Where does deploy_aws_yml push citevault_api images?", "expected_filename": "devops-aws.pdf", "expected_keyword": "citevault_api", "claim_terms": "Workflow deploy_aws_yml pushes immutable SHA tags to Amazon ECR citevault_api"},
+    {"question": "How is AWS_ROLE_TO_ASSUME used in GitHub OIDC?", "expected_filename": "devops-aws.pdf", "expected_keyword": "aws_role_to_assume", "claim_terms": "GitHub OIDC role AWS_ROLE_TO_ASSUME Amazon ECR App Runner"},
+    {"question": "How does ts_rank_cd score websearch_to_tsquery matches?", "expected_filename": "retrieval-architecture.pdf", "expected_keyword": "ts_rank_cd", "claim_terms": "TSVECTOR column queried with websearch_to_tsquery and ts_rank_cd scoring"},
+    {"question": "Where are 768-dimensional vectors persisted?", "expected_filename": "retrieval-architecture.pdf", "expected_keyword": "768", "claim_terms": "stores 768-dimensional embeddings in PostgreSQL using pgvector"},
+
+    {"question": "How do you retrieve passages when users phrase ideas using synonyms instead of exact words?", "expected_filename": "retrieval-architecture.pdf", "expected_keyword": "semantic", "claim_terms": "pgvector HNSW cosine distance semantic paraphrase recall technical manuals"},
+    {"question": "How are conceptual similarity rankings fused with exact keyword rankings?", "expected_filename": "retrieval-architecture.pdf", "expected_keyword": "fusion", "claim_terms": "Hybrid retrieval merges dense and lexical candidate lists via Reciprocal Rank Fusion"},
+    {"question": "What keeps generation online when a primary model vendor suffers an outage?", "expected_filename": "llm-gateway-spec.pdf", "expected_keyword": "failover", "claim_terms": "FallbackLLMProvider Gemini OpenAI Anthropic exponential backoff transparent failover"},
+    {"question": "Why are partial answers never duplicated if an SSE connection drops midway?", "expected_filename": "llm-gateway-spec.pdf", "expected_keyword": "duplicate", "claim_terms": "partial tokens yielded gateway aborts cleanly instead of replaying duplicate text"},
+    {"question": "How are outdated cached answers purged when workspace files change?", "expected_filename": "redis-layer.pdf", "expected_keyword": "invalidation", "claim_terms": "cached SHA-256 keys 300-second TTL automatic SCAN invalidation ingested deleted"},
+    {"question": "How does the backend throttle abusive traffic bursts per client?", "expected_filename": "redis-layer.pdf", "expected_keyword": "429", "claim_terms": "fixed-window Redis INCR EXPIRE counters 30 requests 60-second HTTP 429"},
+    {"question": "What happens to user requests if the Redis cache node goes offline?", "expected_filename": "redis-layer.pdf", "expected_keyword": "unreachable", "claim_terms": "returning HTTP 429 while failing open if the cache node is unreachable"},
+    {"question": "How do you guarantee multi-tenant data boundaries between separate organizations?", "expected_filename": "security-storage.pdf", "expected_keyword": "workspace_id", "claim_terms": "SQLAlchemy query chunk lookup enforces strict workspace_id filtering"},
+    {"question": "How can users inspect private PDF binaries stored in cloud object buckets?", "expected_filename": "security-storage.pdf", "expected_keyword": "presigned", "claim_terms": "stored privately in AWS S3 via boto3 inspected through 900-second presigned GET URLs"},
+    {"question": "How do external AI IDE assistants connect to workspace search tools?", "expected_filename": "mcp-integration.pdf", "expected_keyword": "mcp", "claim_terms": "stdio MCP server exposes three Pydantic-validated tools for IDE coding agents"},
+    {"question": "How do automated checks measure whether generated claims rely strictly on evidence?", "expected_filename": "evals-telemetry.pdf", "expected_keyword": "groundedness", "claim_terms": "Heuristic groundedness sentence-level inline citation coverage lexical evidence overlap"},
+    {"question": "How are token consumption and response duration monitored over time?", "expected_filename": "evals-telemetry.pdf", "expected_keyword": "latency_ms", "claim_terms": "records prompt_tokens_estimate completion_tokens_estimate latency_ms used_citation_count"},
+    {"question": "How is root privilege escalation prevented inside the runtime container?", "expected_filename": "devops-aws.pdf", "expected_keyword": "unprivileged", "claim_terms": "production Python 3.12-slim Dockerfile runs under unprivileged account appuser"},
+    {"question": "How are database schema migrations executed when a new container starts?", "expected_filename": "devops-aws.pdf", "expected_keyword": "alembic", "claim_terms": "port 8000 internal urllib healthcheck startup alembic upgrade head migrations"},
+    {"question": "How are container builds deployed automatically to cloud compute?", "expected_filename": "devops-aws.pdf", "expected_keyword": "runner", "claim_terms": "GitHub OIDC Amazon ECR citevault_api triggers AWS App Runner deployment"},
+
+    {"question": "Explain how Redis TTL expiration and SCAN invalidation manage cached RAG queries.", "expected_filename": "redis-layer.pdf", "expected_keyword": "ttl", "claim_terms": "SHA-256 keys 300-second TTL automatic SCAN invalidation documents ingested deleted"},
+    {"question": "How does FallbackLLMProvider coordinate Gemini, OpenAI, and Anthropic during retries?", "expected_filename": "llm-gateway-spec.pdf", "expected_keyword": "anthropic", "claim_terms": "FallbackLLMProvider wraps Gemini OpenAI Anthropic adapters exponential backoff retries"},
+    {"question": "How does LLM_as_a_Judge complement heuristic citation coverage?", "expected_filename": "evals-telemetry.pdf", "expected_keyword": "llm_as_a_judge", "claim_terms": "inline citation coverage lexical evidence overlap optional LLM_as_a_Judge JSON verifier"},
+    {"question": "How does the Docker container verify api_v1_health readiness?", "expected_filename": "devops-aws.pdf", "expected_keyword": "api_v1_health", "claim_terms": "unprivileged account appuser port 8000 internal urllib healthcheck api_v1_health"},
+    {"question": "How does PostgreSQL combine GIN TSVECTOR search with HNSW embeddings?", "expected_filename": "retrieval-architecture.pdf", "expected_keyword": "gin", "claim_terms": "persisted PostgreSQL TSVECTOR column indexed via GIN websearch_to_tsquery"},
+    {"question": "Which Pydantic tools including list_workspaces are exposed over stdio MCP?", "expected_filename": "mcp-integration.pdf", "expected_keyword": "list_workspaces", "claim_terms": "stdio MCP server Pydantic-validated tools list_workspaces hybrid_search_citations"},
+    {"question": "How does boto3 manage private S3 uploads and temporary GET access?", "expected_filename": "security-storage.pdf", "expected_keyword": "boto3", "claim_terms": "stored privately in AWS S3 via boto3 900-second presigned GET URLs"},
+    {"question": "Why does Reciprocal Rank Fusion stabilize top_k selection across retrievers?", "expected_filename": "retrieval-architecture.pdf", "expected_keyword": "top_k", "claim_terms": "Reciprocal Rank Fusion smoothing constant rrf_k preventing high-variance raw scores top_k"},
+    {"question": "How do Redis INCR and EXPIRE counters enforce the 60-second quota?", "expected_filename": "redis-layer.pdf", "expected_keyword": "60", "claim_terms": "fixed-window Redis INCR EXPIRE counters 30 requests 60-second window HTTP 429"},
+    {"question": "Which columns track prompt_tokens_estimate and completion_tokens_estimate?", "expected_filename": "evals-telemetry.pdf", "expected_keyword": "prompt_tokens_estimate", "claim_terms": "0002_add_query_logs records prompt_tokens_estimate completion_tokens_estimate latency_ms"},
+
+    {"question": "What is the Kubernetes Helm chart configuration for Kafka brokers?", "expected_filename": null, "expected_keyword": null, "claim_terms": "", "is_unanswerable": true},
+    {"question": "How is Stripe webhook billing configured for enterprise seats?", "expected_filename": null, "expected_keyword": null, "claim_terms": "", "is_unanswerable": true},
+    {"question": "Which GraphQL Apollo router handles iOS push notifications?", "expected_filename": null, "expected_keyword": null, "claim_terms": "", "is_unanswerable": true},
+    {"question": "What LoRA rank was used to fine-tune Llama-3 on radiology images?", "expected_filename": null, "expected_keyword": null, "claim_terms": "", "is_unanswerable": true},
+    {"question": "How are Solidity smart contracts deployed to Polygon mainnet?", "expected_filename": null, "expected_keyword": null, "claim_terms": "", "is_unanswerable": true}
+  ]
+}

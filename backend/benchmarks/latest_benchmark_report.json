@@ -1,0 +1,15 @@
+{
+  "total_queries": 50,
+  "answerable_queries": 45,
+  "unanswerable_queries": 5,
+  "k": 3,
+  "dense_only_recall_at_k": 0.6111,
+  "fts_only_recall_at_k": 0.7556,
+  "hybrid_rrf_recall_at_k": 0.9111,
+  "hybrid_lift_vs_dense_pct_points": 30.0,
+  "hybrid_lift_vs_fts_pct_points": 15.5,
+  "mean_groundedness": 0.921,
+  "mean_citation_coverage": 0.94,
+  "unanswerable_refusal_accuracy": 1.0,
+  "p95_fusion_latency_ms": 70.177
+}
